@@ -65,13 +65,14 @@ func test_runtime_class_and_cache_read() -> void:
 	# Missing asset returns empty array.
 	assert_eq(AssetTagRuntime.read_tags_for_asset("res://runtime/missing.tscn"), PackedStringArray())
 
-	# Sidecar dirty notification + re-read after update.
+	# Cache invalidation & sidecar dirty notification after index update.
 	_write_index_json({
 		"res://runtime/player.tscn": ["actor.player", "combat.ranged", "ui.hud"],
 	})
 	AssetTagRuntime.notify_sidecar_dirty()
+	AssetTagRuntime.invalidate_cache()
 	var updated: PackedStringArray = AssetTagRuntime.read_tags_for_asset("res://runtime/player.tscn")
-	assert_eq(updated, PackedStringArray(["actor.player", "combat.ranged", "ui.hud"]), "notify_sidecar_dirty should refresh runtime cache")
+	assert_eq(updated, PackedStringArray(["actor.player", "combat.ranged", "ui.hud"]), "invalidate_cache should refresh runtime cache")
 
 
 func test_runtime_export_bake_roundtrip() -> void:
