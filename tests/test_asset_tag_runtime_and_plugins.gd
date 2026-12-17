@@ -1,7 +1,5 @@
 extends AutoworkTest
 
-var _manager: Object = null
-var _registry: Object = null
 var _export_dir_user: String = "user://test_assettags_export_bake"
 
 
@@ -33,21 +31,20 @@ func _clean_all() -> void:
 		AssetTagRuntime.invalidate_cache()
 
 
+func _write_index_json(data: Dictionary) -> void:
+	var abs_dir := ProjectSettings.globalize_path("res://.blazium/asset_tags")
+	DirAccess.make_dir_recursive_absolute(abs_dir)
+	var f := FileAccess.open("res://.blazium/asset_tags/asset_index.json", FileAccess.WRITE)
+	assert_not_null(f, "Should be able to write asset_index.json fixture")
+	f.store_string(JSON.stringify(data))
+	f.close()
+
+
 func _before_each() -> void:
-	ProjectSettings.set_setting("blazium/assettags/strict_paths", false)
-	ProjectSettings.set_setting("blazium/assettags/strict_tags", false)
 	_clean_all()
-	_manager = ClassDB.instantiate("AssetTagManager")
-	_registry = ClassDB.instantiate("AssetTagRegistry")
 
 
 func _after_each() -> void:
-	if _registry != null and is_instance_valid(_registry):
-		_registry.free()
-		_registry = null
-	if _manager != null and is_instance_valid(_manager):
-		_manager.free()
-		_manager = null
 	_clean_all()
 
 
@@ -57,26 +54,31 @@ func _after_all() -> void:
 
 func test_runtime_class_and_cache_read() -> void:
 	assert_true(ClassDB.class_exists("AssetTagRuntime"), "AssetTagRuntime should be registered")
-	assert_eq(_registry.set_tags_for_asset("res://runtime/player.tscn", PackedStringArray(["actor.player", "combat.ranged"])), OK)
-	assert_eq(_registry.save(), OK)
+	_write_index_json({
+		"res://runtime/player.tscn": ["actor.player", "combat.ranged"],
+	})
 
 	AssetTagRuntime.invalidate_cache()
 	var tags: PackedStringArray = AssetTagRuntime.read_tags_for_asset("res://runtime/player.tscn")
-	assert_eq(tags, PackedStringArray(["actor.player", "combat.ranged"]), "AssetTagRuntime should read persisted tags sorted")
+	assert_eq(tags, PackedStringArray(["actor.player", "combat.ranged"]), "AssetTagRuntime should read persisted tags")
 
 	# Missing asset returns empty array.
 	assert_eq(AssetTagRuntime.read_tags_for_asset("res://runtime/missing.tscn"), PackedStringArray())
 
 	# Sidecar dirty notification + re-read after update.
-	assert_eq(_registry.add_tags_to_asset("res://runtime/player.tscn", PackedStringArray(["ui.hud"])), OK)
+	_write_index_json({
+		"res://runtime/player.tscn": ["actor.player", "combat.ranged", "ui.hud"],
+	})
 	AssetTagRuntime.notify_sidecar_dirty()
 	var updated: PackedStringArray = AssetTagRuntime.read_tags_for_asset("res://runtime/player.tscn")
 	assert_eq(updated, PackedStringArray(["actor.player", "combat.ranged", "ui.hud"]), "notify_sidecar_dirty should refresh runtime cache")
 
 
 func test_runtime_export_bake_roundtrip() -> void:
-	assert_eq(_registry.set_tags_for_asset("res://export/sword.glb", PackedStringArray(["item.weapon", "rarity.epic"])), OK)
-	assert_eq(_registry.save(), OK)
+	_write_index_json({
+		"res://export/sword.glb": ["item.weapon", "rarity.epic"],
+	})
+	AssetTagRuntime.invalidate_cache()
 
 	var abs_export_dir := ProjectSettings.globalize_path(_export_dir_user)
 	DirAccess.make_dir_recursive_absolute(abs_export_dir)
