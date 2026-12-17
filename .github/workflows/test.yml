@@ -106,7 +106,7 @@ jobs:
           LOG_OUT="results/stdout.log"
           LOG_ERR="results/stderr.log"
           set +e
-          "$BLAZIUM_BIN" --headless --editor --path "$PWD" -s run_tests.gd --aw-junit=results/junit.xml >"$LOG_OUT" 2>"$LOG_ERR" &
+          "$BLAZIUM_BIN" --headless --path "$PWD" -s run_tests.gd --aw-junit=results/junit.xml >"$LOG_OUT" 2>"$LOG_ERR" &
           PID=$!
           SUMMARY_SEEN=0
           WAITED_AFTER_SUMMARY=0
