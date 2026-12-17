@@ -183,36 +183,27 @@ func test_hierarchy_matching_and_container_queries() -> void:
 	assert_true(_manager.container_has_all(container, PackedStringArray()), "container_has_all on empty query should be true")
 
 
-func test_batch_commit_and_abort_and_persistence() -> void:
-	assert_eq(_manager.add_tag("base.tag", "Persisted"), OK)
+func test_batch_commit_in_memory_and_singleton_guard() -> void:
+	assert_eq(_manager.add_tag("base.tag", "In-memory"), OK)
 
-	# Batch commit defers signal until outermost commit_batch.
+	# Nested in-memory batch defers signal until outermost commit_batch(false).
 	watch_signals(_manager)
 	_manager.begin_batch()
 	_manager.begin_batch()
 	assert_eq(_manager.add_tag("batch.one", "First"), OK)
 	assert_eq(_manager.add_tag("batch.two", "Second"), OK)
-	assert_eq(_manager.commit_batch(true), OK, "Inner commit_batch should return OK")
+	assert_eq(_manager.commit_batch(false), OK, "Inner commit_batch should return OK")
 	assert_signal_not_emitted(_manager, "tag_dictionary_changed", "Signal should not fire on inner batch commit")
-	assert_eq(_manager.commit_batch(true), OK, "Outer commit_batch should return OK")
+	assert_eq(_manager.commit_batch(false), OK, "Outer commit_batch should return OK")
 	assert_signal_emit_count(_manager, "tag_dictionary_changed", 1, "Signal should fire once on outer commit_batch")
 
-	# Abort batch reloads persisted state, discarding uncommitted mutations.
-	_manager.begin_batch()
-	assert_eq(_manager.add_tag("ephemeral.tag", "Should be rolled back"), OK)
-	assert_true(_manager.has_tag_in_dictionary("ephemeral.tag"), "Uncommitted tag visible in memory before abort")
-	_manager.abort_batch()
-	assert_false(_manager.has_tag_in_dictionary("ephemeral.tag"), "Uncommitted tag should be discarded after abort_batch")
-	assert_true(_manager.has_tag_in_dictionary("batch.one"), "Previously committed tag should survive abort_batch")
+	assert_true(_manager.has_tag_in_dictionary("base.tag"), "base.tag should remain in dictionary")
+	assert_true(_manager.has_tag_in_dictionary("batch.one"), "batch.one should remain in dictionary")
+	assert_eq(_manager.get_tag_info("batch.two").get("comment", ""), "Second", "Comments should remain in dictionary")
 
-	# Explicit save + reload round-trip on a fresh singleton instance.
-	assert_eq(_manager.save(), OK, "Explicit save should succeed")
-	_manager.free()
-	_manager = ClassDB.instantiate("AssetTagManager")
-	assert_eq(_manager.load(), OK, "Loading persisted dictionary on fresh instance should succeed")
-	assert_true(_manager.has_tag_in_dictionary("base.tag"), "base.tag should persist across reload")
-	assert_true(_manager.has_tag_in_dictionary("batch.one"), "batch.one should persist across reload")
-	assert_eq(_manager.get_tag_info("batch.two").get("comment", ""), "Second", "Comments should persist across reload")
+	# Non-singleton persistence guard (editor already owns the module singleton).
+	assert_eq(_manager.load(), ERR_UNCONFIGURED, "Non-singleton load should return ERR_UNCONFIGURED")
+	assert_eq(_manager.save(), ERR_UNCONFIGURED, "Non-singleton save should return ERR_UNCONFIGURED")
 
 
 func test_non_singleton_guard() -> void:
