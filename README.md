@@ -1,5 +1,35 @@
 # assettags_module_tests
 
+<p align="center"><img src=".github/readme/card.png" width="100%" alt="Asset Tags module tests for Blazium Engine"></p>
+
+**Asset Tags:** Tag scenes, textures and other files in the editor, then query those tags from tools and at runtime.
+
+Main classes: `AssetTagManager`, `AssetTagRegistry`, `AssetTagRuntime`.
+
+## Watch it run
+
+<a href="https://github.com/blazium-games/blazium-assets/blob/main/Marketing/Videos/modules/module-assettags-walkthrough.mp4"><img src=".github/readme/results.png" width="100%" alt="The Asset Tags tests running on Blazium 0.9.83"></a>
+
+Recorded on 2026-12-19 with the released Blazium 0.9.83 editor for Windows (Godot 4.8 line): **13 tests, 103 checks, none failing.** [Watch the walkthrough](https://github.com/blazium-games/blazium-assets/blob/main/Marketing/Videos/modules/module-assettags-walkthrough.mp4) (28 s). It shows the test files, the code of one test and the real run, with nothing typed by hand.
+
+Run the same tests yourself from this folder. The [Blazium CLI](https://blazium.app/download/cli) downloads the exact editor version and gives you its path, so you test on the same build as the recording:
+
+```bash
+blazium-cli install 0.9.83
+"$(blazium-cli editors path 0.9.83)" --headless --editor --path . -s run_tests.gd
+```
+
+In PowerShell:
+
+```powershell
+blazium-cli install 0.9.83
+& (blazium-cli editors path 0.9.83) --headless --editor --path . -s run_tests.gd
+```
+
+To try another build, install it by version number (`blazium-cli install <version>`) and pass that number to `editors path`. `blazium-cli editors` lists what you have installed.
+
+`--editor` is needed because the module registers editor-only classes.
+
 Autowork test suite for the Blazium `assettags` module.
 
 ## Supported Engine Branches
